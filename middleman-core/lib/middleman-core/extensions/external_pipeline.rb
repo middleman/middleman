@@ -13,7 +13,6 @@ class Middleman::Extensions::ExternalPipeline < ::Middleman::Extension
 
     return if app.mode?(:config)
 
-    require 'servolux'
     require 'thread'
     require 'fileutils'
 
@@ -51,10 +50,7 @@ class Middleman::Extensions::ExternalPipeline < ::Middleman::Extension
   end
 
   def watch_command!(async)
-    @current_thread = ::Servolux::Child.new(
-      command: options[:command],
-      suspend: 2
-    )
+    @current_thread = ChildProcess.new(options[:command], suspend: 2)
 
     @current_thread.start
 
@@ -78,12 +74,76 @@ class Middleman::Extensions::ExternalPipeline < ::Middleman::Extension
     exit(1)
   end
 
-  private
+  # Runs a command via IO.popen and manages its lifecycle: waiting for it
+  # to exit, and stopping it by sending a sequence of increasingly severe
+  # signals (TERM, QUIT, KILL by default), pausing `suspend` seconds between
+  # each one to give the child a chance to exit cleanly.
+  class ChildProcess
+    attr_reader :io, :pid
 
-  def print_command(stdout)
-    while buf = stdout.gets
-      without_newline = buf.sub(/\n$/, '')
-      logger.info "== External: #{without_newline}" unless without_newline.empty?
+    def initialize(command, suspend: 4, signals: %w[TERM QUIT KILL])
+      @command = command
+      @suspend = suspend
+      @signals = signals
+      @io = @pid = @status = nil
+    end
+
+    # Starts the child process. Its stdout is connected to the returned IO.
+    def start
+      @io = ::IO.popen(@command, 'r')
+      @pid = @io.pid
+      @status = nil
+      @io
+    end
+
+    # Waits for the child process to exit and returns its exit status.
+    def wait(flags=0)
+      return if @pid.nil?
+
+      _, @status = ::Process.wait2(@pid, flags) unless @status
+      exitstatus
+    end
+
+    # The exit status of the child, or nil if it has not exited or was
+    # terminated by a signal.
+    def exitstatus
+      @status&.exitstatus
+    end
+
+    def alive?
+      return false if @pid.nil?
+
+      wait(::Process::WNOHANG | ::Process::WUNTRACED)
+      ::Process.kill(0, @pid)
+      true
+    rescue ::Errno::ESRCH, ::Errno::ENOENT
+      false
+    end
+
+    # Stops the child process if it is still running and closes the pipe.
+    def stop
+      kill if alive?
+      @io.close unless @io.nil? || @io.closed?
+      @io = nil
+      self
+    end
+
+    private
+
+    def kill
+      @signals.each do |sig|
+        begin
+          ::Process.kill(sig, @pid)
+        rescue ::Errno::ESRCH, ::Errno::ENOENT
+          return
+        end
+
+        return unless alive?
+
+        sleep @suspend
+
+        return unless alive?
+      end
     end
   end
 end

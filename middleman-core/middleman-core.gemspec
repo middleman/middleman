@@ -27,7 +27,6 @@ Gem::Specification.new do |s|
   s.add_dependency('kramdown', ['~> 2.4'])
   s.add_dependency('fast_blank')
   s.add_dependency('parallel')
-  s.add_dependency('servolux')
   s.add_dependency('dotenv')
   s.add_dependency('toml')
   s.add_dependency('webrick')
