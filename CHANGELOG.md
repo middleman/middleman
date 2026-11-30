@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+- Drop the unmaintained `servolux` dependency (#2950)
+
 ## 4.6.3
 
 - Fix errors when using a custom redcarpet renderer (#2855)
