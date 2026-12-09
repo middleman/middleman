@@ -49,9 +49,15 @@ class Middleman::Extensions::AssetHash < ::Middleman::Extension
     return unless asset_page = app.sitemap.find_resource_by_destination_path(full_asset_path) || app.sitemap.find_resource_by_path(full_asset_path)
 
     replacement_path = "/#{asset_page.destination_path}"
-    replacement_path = Pathname.new(replacement_path).relative_path_from(dirpath).to_s if relative_path
+    return replacement_path unless relative_path
 
-    replacement_path
+    replacement_path = Pathname.new(replacement_path).relative_path_from(dirpath).to_s
+    # JavaScript module specifiers need an explicit relative path after rewriting.
+    if asset_path.start_with?('./', '../') && !replacement_path.start_with?('../')
+      "./#{replacement_path}"
+    else
+      replacement_path
+    end
   end
 
   # Update the main sitemap resource list

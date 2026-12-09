@@ -297,7 +297,7 @@ Feature: Assets get file hashes appended to them and references to them are upda
       .no-bug{content:""; background-image:url(/images/100px-5fd6fb90.jpg)}
       """
 
-  Scenario: Source map paths include the hash
+  Scenario: Source maps and relative JavaScript imports reference hashed files
     Given a successfully built app at "asset-hash-source-map"
     When I cd to "build"
     Then the following files should exist:
@@ -310,6 +310,11 @@ Feature: Assets get file hashes appended to them and references to them are upda
       | javascripts/application.js.map |
 
     And the file "javascripts/application-4553338c.js" should contain "//# sourceMappingURL=application.js-22cc2b5f.map"
+    And the file "javascripts/module-da9e41e0.js" should contain:
+      """
+      import "./application-4553338c.js";
+      import("./application-4553338c.js");
+      """
 
   Scenario: Hashes can contain a prefix
     Given a successfully built app at "asset-hash-prefix"
