@@ -49,3 +49,20 @@ Feature: GZIP assets during build
     And the following files should not exist:
       | build/index.html.gz |
       | build/javascripts/test.js.gz |
+
+  Scenario: Overwriting assets reports the savings from compression
+    Given a fixture app "gzip-app"
+    And a file named "config.rb" with:
+      """
+      activate :gzip, overwrite: true, exts: %w(.html)
+      """
+    And a file named "source/index.html" with:
+      """
+      <p>Repeated content</p>
+      <p>Repeated content</p>
+      <p>Repeated content</p>
+      <p>Repeated content</p>
+      """
+    And a successfully built app at "gzip-app"
+    Then the file "build/index.html" should be gzipped
+    And the output should contain "smaller"
