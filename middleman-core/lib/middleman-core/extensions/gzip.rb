@@ -95,7 +95,7 @@ class Middleman::Extensions::Gzip < ::Middleman::Extension
     # again because they'll end up with the same mtime.
     File.utime(File.atime(output_filename), input_file_time, output_filename)
 
-    old_size = File.size(path)
+    old_size = input_file.bytesize
     new_size = File.size(output_filename)
 
     [output_filename, old_size, new_size]
