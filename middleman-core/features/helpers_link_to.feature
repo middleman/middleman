@@ -169,6 +169,35 @@ Feature: link_to helper
     When I go to "/link_to.html"
     Then I should see '<a href="/foo/needs_index.html">Needs Index</a>'
 
+  Scenario: Directory links use the same HTTP prefix as links to the source file
+    Given a fixture app "indexable-app"
+    And a file named "config.rb" with:
+    """
+    activate :directory_indexes
+    set :http_prefix, "/deploy-test"
+    """
+    And a file named "source/deploy-test/evil spaces.html.erb" with:
+    """
+    Another page
+    """
+    And a file named "source/link_to.html.erb" with:
+    """
+    <%= link_to "Source", "/needs_index.html" %>
+    <%= link_to "Directory", "/needs_index/?page=2#section" %>
+    <%= link_to "Extensionless", "/needs_index" %>
+    <%= link_to "Relative directory", "/needs_index/", relative: true %>
+    <%= link_to "Already prefixed", "/deploy-test/evil%20spaces/" %>
+    <%= link_to "Unknown", "/missing/" %>
+    """
+    And the Server is running at "indexable-app"
+    When I go to "/link_to/"
+    Then I should see '<a href="/deploy-test/needs_index/">Source</a>'
+    And I should see '<a href="/deploy-test/needs_index/?page=2#section">Directory</a>'
+    And I should see '<a href="/deploy-test/needs_index/">Extensionless</a>'
+    And I should see '<a href="../needs_index/">Relative directory</a>'
+    And I should see '<a href="/deploy-test/evil%20spaces/">Already prefixed</a>'
+    And I should see '<a href="/missing/">Unknown</a>'
+
   Scenario: link_to preserves query string and anchor and isn't messed up by them
     Given a fixture app "indexable-app"
     And a file named "source/link_to.html.erb" with:

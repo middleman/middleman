@@ -201,7 +201,25 @@ module Middleman
           current_source_dir = Pathname('/' + this_resource.destination_path).dirname
           url_path = current_source_dir.join(url_path) if url_path.relative?
           resource = app.sitemap.find_resource_by_destination_path(url_path.to_s)
-          resource_url = resource.url if resource
+          if resource
+            resource_url = resource.url
+          elsif uri.relative? && !uri.path.empty? && (uri.path.end_with?('/') || url_path.extname.empty?)
+            index_file = app.config[:index_file]
+            prefix = app.config[:http_prefix].chomp('/')
+            # A resource URL may already include the deployment prefix.
+            path = ::Addressable::URI.unencode(uri.path)
+            if !prefix.empty? && path.start_with?(prefix + '/')
+              unprefixed = ::File.join(path.delete_prefix(prefix), index_file)
+              candidate = app.sitemap.find_resource_by_destination_path(unprefixed)
+              resource = candidate if candidate && candidate.url == path
+            end
+            resource ||= app.sitemap.find_resource_by_destination_path(::File.join(url_path.to_s, index_file))
+            if resource
+              resource_url = resource.url
+              # Relative links are calculated from an unprefixed destination path.
+              resource_url = resource_url.delete_prefix(prefix) if effective_relative
+            end
+          end
         end
       elsif options[:find_resource] && uri.path && !uri.host
         resource = app.sitemap.find_resource_by_path(uri.path)
