@@ -259,7 +259,14 @@ class Middleman::CoreExtensions::Internationalization < ::Middleman::Extension
     lookup_path = path.dup
     lookup_path << app.config[:index_file] if lookup_path.end_with?('/')
 
-    @lookup[lookup_path] && @lookup[lookup_path][locale]
+    paths = @lookup[lookup_path]
+    if !paths && app.extensions[:directory_indexes] && app.config[:http_prefix] == '/'
+      # Directory indexes rewrite destinations after the locale lookup is built.
+      resource = app.sitemap.find_resource_by_destination_path(lookup_path)
+      paths = @lookup['/' + resource.path] if resource
+    end
+
+    paths && paths[locale]
   end
 
   Contract Symbol => String
