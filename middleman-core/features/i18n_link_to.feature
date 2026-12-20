@@ -334,3 +334,33 @@ Feature: i18n Paths
     Then I should see '<a href="/es/hola/">Source</a>'
     Then I should see '<a href="/es/hola/">Destination</a>'
     Then I should see '<a href="/hello/">English</a>'
+
+  Scenario: link_to localizes directory indexes without trailing slashes
+    Given a fixture app "empty-app"
+    And a file named "config.rb" with:
+      """
+      set :trailing_slash, false
+      activate :i18n, langs: [:en, :es]
+      activate :directory_indexes
+      """
+    And a file named "locales/es.yml" with:
+      """
+      es:
+        paths:
+          hello: hola
+      """
+    And a file named "source/localizable/index.html.erb" with:
+      """
+      <%= link_to "Source", "/hello.html" %>
+      <%= link_to "Destination", "/hello/index.html" %>
+      <%= link_to "English", "/es/hola", locale: :en %>
+      """
+    And a file named "source/localizable/hello.html.erb" with:
+      """
+      Hello
+      """
+    Given the Server is running at "empty-app"
+    When I go to "/es/"
+    Then I should see '<a href="/es/hola">Source</a>'
+    Then I should see '<a href="/es/hola">Destination</a>'
+    Then I should see '<a href="/hello">English</a>'

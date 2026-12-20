@@ -83,7 +83,14 @@ class Middleman::CoreExtensions::Internationalization < ::Middleman::Extension
 
       href = super(path_or_resource, opts)
 
-      final_path = if result = extensions[:i18n].localized_path(href, locale)
+      lookup_path = href
+      if !should_relativize && extensions[:directory_indexes] && config[:http_prefix] == '/' &&
+          config[:strip_index_file] && !config[:trailing_slash] && href.start_with?('/') && !href.start_with?('//')
+        # A stripped directory URL can lack its slash. Prefer an exact destination.
+        lookup_path = ::Middleman::Util.full_path(href, app)
+      end
+
+      final_path = if result = extensions[:i18n].localized_path(lookup_path, locale)
         result
       else
         # Should we log the missing file?
