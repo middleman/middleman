@@ -49,13 +49,11 @@ module Middleman
         sep = '-'
 
         # Reimplementation of http://api.rubyonrails.org/classes/ActiveSupport/Inflector.html#method-i-parameterize that preserves un-transliterate-able multibyte chars.
-        parameterized_string = ::ActiveSupport::Inflector.transliterate(str.to_s).downcase
-        parameterized_string.gsub!(/[^a-z0-9\-_\?]+/, sep)
-
-        parameterized_string.chars.to_a.each_with_index do |char, i|
-          next unless char == '?' && str[i].bytes.count != 1
-          parameterized_string[i] = str[i]
-        end
+        parameterized_string = str.to_s.unicode_normalize(:nfc).each_char.map do |char|
+          transliterated = ::ActiveSupport::Inflector.transliterate(char)
+          transliterated == '?' && char.bytesize != 1 ? char : transliterated.downcase
+        end.join
+        parameterized_string.gsub!(/[^a-z0-9\-_\?\P{ASCII}]+/, sep)
 
         re_sep = ::Regexp.escape(sep)
         # No more than one of the separator in a row.
