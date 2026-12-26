@@ -39,6 +39,13 @@ describe Middleman::Util do
     end
   end
 
+  describe "::safe_parameterize" do
+    it "keeps multibyte characters after collapsed separators" do
+      expect(Middleman::Util::UriTemplates.safe_parameterize('Hello, 世界')).to eq 'hello-世界'
+      expect(Middleman::Util::UriTemplates.safe_parameterize('Straße 東京')).to eq 'strasse-東京'
+    end
+  end
+
   describe "::binary?" do
     %w(plain.txt unicode.txt unicode).each do |file|
       it "recognizes #{file} as not binary" do
