@@ -39,6 +39,13 @@ describe Middleman::Util do
     end
   end
 
+  describe "::should_ignore?" do
+    it "matches a glob string against the path" do
+      expect(Middleman::Util.should_ignore? 'images/*', 'images/foo.png').to be true
+      expect(Middleman::Util.should_ignore? 'images/*', 'fonts/foo.woff').to be false
+    end
+  end
+
   describe "::binary?" do
     %w(plain.txt unicode.txt unicode).each do |file|
       it "recognizes #{file} as not binary" do

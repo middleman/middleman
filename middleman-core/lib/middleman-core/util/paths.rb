@@ -57,7 +57,7 @@ module Middleman
         validator.call(value)
       elsif validator.is_a? String
         # Treat as glob
-        File.fnmatch(value, validator)
+        File.fnmatch(validator, value)
       else
         # If some unknown thing, don't ignore
         false
