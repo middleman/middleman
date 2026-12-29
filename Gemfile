@@ -18,6 +18,7 @@ gem 'pry'
 gem 'pry-rescue'
 
 # Optional middleman dependencies, included for tests
+gem 'commonmarker', RUBY_VERSION < '3.2' ? '~> 0.23.0' : '~> 3.0', require: false
 gem 'liquid', RUBY_VERSION <= '2.7' ? '< 5.6' : '> 0', require: false
 gem 'redcarpet', '>= 3.1', require: false
 gem 'sinatra', '~> 4.2', require: false

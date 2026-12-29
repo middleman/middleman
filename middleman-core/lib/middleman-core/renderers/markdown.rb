@@ -17,6 +17,9 @@ module Middleman
           elsif app.config[:markdown_engine] == :kramdown
             require 'middleman-core/renderers/kramdown'
             ::Tilt.prefer(::Middleman::Renderers::KramdownTemplate, *markdown_exts)
+          elsif app.config[:markdown_engine] == :commonmarker && app.config[:markdown_engine_prefix] == ::Tilt
+            # Camelizing the gem name loses the capital M in Tilt's CommonMarkerTemplate.
+            ::Tilt.prefer(::Tilt::CommonMarkerTemplate, *markdown_exts)
           elsif app.config[:markdown_engine]
             # Map symbols to classes
             markdown_engine_klass = if app.config[:markdown_engine].is_a? Symbol
