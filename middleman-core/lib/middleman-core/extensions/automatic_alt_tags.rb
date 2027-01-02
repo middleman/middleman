@@ -2,11 +2,13 @@
 class Middleman::Extensions::AutomaticAltTags < ::Middleman::Extension
   helpers do
     # Override default image_tag helper to automatically insert alt tag
-    # containing image name.
+    # containing image name, unless there is an alt tag already.
 
     def image_tag(path, params={})
-      unless path.include?('://')
-        params[:alt] ||= ''
+      params.symbolize_keys!
+
+      if params[:alt].nil? && !path.include?('://')
+        params[:alt] = ''
 
         real_path = path.dup
         real_path = File.join(config[:images_dir], real_path) unless real_path.start_with?('/')
